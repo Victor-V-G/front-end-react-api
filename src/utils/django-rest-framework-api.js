@@ -7,3 +7,7 @@ export const getAllEmpleado = () => {
 export const createEmpleado = (empleado) => {
     return axios.post('http://localhost:8000/empleado/api/v1/empleado/', empleado)
 }
+
+export const deleteEmpleado = (id_empleado) => {
+    return axios.delete(`http://localhost:8000/empleado/api/v1/empleado/${id_empleado}/`)
+}
