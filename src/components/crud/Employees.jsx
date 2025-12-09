@@ -146,7 +146,7 @@ export function Employees() {
       {/* ====================================================== */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl max-w-lg w-full">
+          <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
               <h3>Nuevo Empleado</h3>
               <button onClick={() => setIsModalOpen(false)}>
@@ -155,7 +155,7 @@ export function Employees() {
             </div>
 
             <div className="p-6">
-              <AgregarEmpleadoForm />
+              <AgregarEmpleadoForm cerrarModal={() => setIsModalOpen(false)} />
             </div>
           </div>
         </div>
@@ -166,7 +166,7 @@ export function Employees() {
       {/* ====================================================== */}
       {isEditModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl max-w-lg w-full">
+          <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
               <h3>Editar Empleado</h3>
               <button onClick={cerrarModalEditar}>
