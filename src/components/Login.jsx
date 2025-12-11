@@ -2,32 +2,58 @@
 
 import { useForm } from "react-hook-form";
 import { Package, Warehouse } from "lucide-react";
-import { login } from "../utils/django-rest-framework-api";
+import { login as apiLogin } from "../utils/django-rest-framework-api";
 import { useState } from "react";
+import { useAuth } from "../context/AuthContext";
+import { useNavigate } from "react-router-dom";
 
-export function Login({ onLogin }) {
-
+export function Login() {
   const [loginError, setLoginError] = useState(null);
+  const { login } = useAuth();
+  const navigate = useNavigate();
 
   const { 
     register, 
     handleSubmit, 
-    formState: { errors, isSubmitSuccessful }, 
+    formState: { errors }, 
     reset 
   } = useForm();
 
   const onSubmitF = handleSubmit(async (data) => {
     try {
-      setLoginError(null); // ✅ Limpia errores anteriores
+      setLoginError(null);
 
       console.log("Datos enviados al login:", data);
-      const res = await login(data);
-      console.log(res);
+      const res = await apiLogin(data);
+      console.log("Login response:", res);
 
       // ✅ SI EL LOGIN ES CORRECTO
       if (res.status === 200) {
+        // Extraer información del usuario de la respuesta
+        const userData = res.data;
+        
+        // Crear objeto de usuario con los datos necesarios
+        const userObject = {
+          id: userData.user?.id || userData.id,
+          username: userData.user?.username || userData.username,
+          email: userData.user?.email || userData.email,
+          is_staff: userData.user?.is_staff || userData.is_staff || false,
+        };
+
+        console.log("Usuario autenticado:", userObject);
+
+        // Guardar en el contexto
+        login(userObject);
+
+        // Limpiar formulario
         reset();
-        onLogin();
+
+        // Redirigir según rol
+        if (userObject.is_staff) {
+          navigate("/admin");
+        } else {
+          navigate("/home");
+        }
       }
 
     } catch (error) {
@@ -37,7 +63,7 @@ export function Login({ onLogin }) {
       if (error.response?.status === 400 || error.response?.status === 401) {
         setLoginError("Usuario o contraseña incorrectos");
       } else {
-        setLoginError("Usuario o contraseña incorrectos");
+        setLoginError("Error al conectar con el servidor");
       }
     }
   });
