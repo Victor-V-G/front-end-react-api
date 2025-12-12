@@ -11,11 +11,23 @@ export function AgregarProductoForm({ cerrarModal }) {
   } = useForm();
 
   const onSubmitF = handleSubmit(async (data) => {
-    const res = await createProducto(data);
+    // Mapear a nombres de campos Django (PascalCase)
+    const payload = {
+      CodigoDeBarras: data.codigo_de_barras,
+      NombreProducto: data.nombre_producto,
+      MarcaProducto: data.marca_producto,
+      ValorProducto: parseInt(data.valor_producto),
+      StockProducto: parseInt(data.stock_producto),
+      FechaDeVencimiento: data.fecha_de_vencimiento,
+      CategoriaProducto: data.categoria_producto ? parseInt(data.categoria_producto) : null,
+      Bodegas: data.bodegas ? parseInt(data.bodegas) : null,
+    };
+
+    const res = await createProducto(payload);
     console.log(res);
 
     reset();
-    cerrarModal(); // ✅ CIERRA MODAL AUTOMÁTICO
+    cerrarModal();
   });
 
   return (

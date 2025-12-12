@@ -7,18 +7,20 @@ import { AgregarEmpleadoForm } from "../forms/AgregarEmpleado";
 import { EditarEmpleadoForm } from "../forms/EditarEmpleado";
 
 export function Employees() {
+
   const [empleados, setEmpleados] = useState([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);       // Modal CREAR
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false); // ✅ Modal EDITAR
-  const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState(null); // ✅
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState(null);
   const [recargar, setRecargar] = useState(false);
 
   // ============================================================
-  // CARGAR EMPLEADOS DESDE DJANGO API
+  // 🔄 CARGAR EMPLEADOS
   // ============================================================
   async function loadEmpleado() {
     const res = await getAllEmpleado();
-    setEmpleados(res.data);
+    const data = Array.isArray(res.data) ? res.data : res.data.results;
+    setEmpleados(data);
   }
 
   useEffect(() => {
@@ -32,32 +34,30 @@ export function Employees() {
   }, [isModalOpen, isEditModalOpen]);
 
   useEffect(() => {
-    if (recargar === true) {
+    if (recargar) {
       loadEmpleado();
       setRecargar(false);
     }
   }, [recargar]);
 
   // ============================================================
-  // FUNCIÓN PARA ELIMINAR
+  // 🗑️ ELIMINAR EMPLEADO
   // ============================================================
   async function deleteEmpleadoF(id_empleado) {
-    const res = await deleteEmpleado(id_empleado);
-    console.log(res);
+    if (!confirm("¿Seguro que deseas eliminar este empleado?")) return;
+
+    await deleteEmpleado(id_empleado);
     setRecargar(true);
   }
 
   // ============================================================
-  // ✅ ABRIR MODAL DE EDITAR
+  // ✏️ ABRIR / CERRAR MODAL EDITAR
   // ============================================================
   function abrirModalEditar(id_empleado) {
-    setEmpleadoSeleccionado(id_empleado);   // Guardamos el id empleado
-    setIsEditModalOpen(true);            // Abrimos modal
+    setEmpleadoSeleccionado(id_empleado);
+    setIsEditModalOpen(true);
   }
 
-  // ============================================================
-  // ✅ CERRAR MODAL DE EDITAR
-  // ============================================================
   function cerrarModalEditar() {
     setEmpleadoSeleccionado(null);
     setIsEditModalOpen(false);
@@ -65,11 +65,12 @@ export function Employees() {
 
   return (
     <div className="bg-white rounded-xl shadow-sm p-6">
+
       {/* HEADER */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <UserCog className="size-8 text-purple-600" />
-          <h2>Gestión de Empleados</h2>
+          <h2 className="text-xl font-semibold">Gestión de Empleados</h2>
         </div>
 
         <button
@@ -83,7 +84,7 @@ export function Employees() {
 
       {/* TABLA */}
       <div className="overflow-x-auto">
-        <table className="w-full">
+        <table className="w-full text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-3 px-4 text-left">RUT</th>
@@ -96,90 +97,108 @@ export function Employees() {
           </thead>
 
           <tbody>
-            {empleados.map((empleado) => (
-              <tr
-                key={empleado.id_empleado}
-                className="border-b hover:bg-gray-50"
-              >
-                <td className="py-3 px-4">{empleado.rut_empleado}</td>
-                <td className="py-3 px-4">{empleado.nombre_empleado}</td>
-                <td className="py-3 px-4">{empleado.apellido_empleado}</td>
-                <td className="py-3 px-4">
-                  {empleado.edad_empleado} años
-                </td>
-                <td className="py-3 px-4">
-                  +56 {empleado.numero_telefonico}
-                </td>
+            {Array.isArray(empleados) && empleados.map((empleado, idx) => {
+              
+              const id = empleado.id_empleado ?? empleado.IdEmpleado ?? idx;
+              const rut = empleado.rut_empleado ?? empleado.RutEmpleado ?? "";
+              const nombre = empleado.nombre_empleado ?? empleado.NombreEmpleado ?? "";
+              const apellido = empleado.apellido_empleado ?? empleado.ApellidoEmpleado ?? "";
+              const edad = empleado.edad_empleado ?? empleado.EdadEmpleado ?? null;
+              const telefono =
+                empleado.numero_telefonico ??
+                empleado.NumeroTelefonoEmpleado ??
+                "";
 
-                {/* ✅ ACCIONES */}
-                <td className="py-3 px-4 text-center">
-                  <div className="flex justify-center gap-4">
+              const telefonoFormateado =
+                telefono && telefono.toString().length === 9
+                  ? `+56 9 ${telefono.toString().slice(1, 5)} ${telefono.toString().slice(5)}`
+                  : telefono || "—";
 
-                    {/* ✅ BOTÓN EDITAR → ABRE MODAL */}
-                    <button
-                      onClick={() => abrirModalEditar(empleado.id_empleado)}
-                      className="text-blue-600 hover:text-blue-800 transition"
-                      title="Editar empleado"
-                    >
-                      <Pencil className="size-5" />
-                    </button>
+              return (
+                <tr key={id} className="border-b hover:bg-gray-50">
+                  <td className="py-3 px-4">{rut}</td>
+                  <td className="py-3 px-4">{nombre}</td>
+                  <td className="py-3 px-4">{apellido}</td>
+                  <td className="py-3 px-4">{edad ? `${edad} años` : "—"}</td>
+                  <td className="py-3 px-4">{telefonoFormateado}</td>
 
-                    {/* ✅ BOTÓN ELIMINAR */}
-                    <button
-                      onClick={() => deleteEmpleadoF(empleado.id_empleado)}
-                      className="text-red-600 hover:text-red-800 transition"
-                      title="Eliminar empleado"
-                    >
-                      <Trash2 className="size-5" />
-                    </button>
+                  {/* ACCIONES */}
+                  <td className="py-3 px-4 text-center">
+                    <div className="flex justify-center gap-4">
 
-                  </div>
-                </td>
-              </tr>
-            ))}
+                      <button
+                        onClick={() => abrirModalEditar(id)}
+                        className="text-blue-600 hover:text-blue-800 transition"
+                        title="Editar empleado"
+                      >
+                        <Pencil className="size-5" />
+                      </button>
+
+                      <button
+                        onClick={() => deleteEmpleadoF(id)}
+                        className="text-red-600 hover:text-red-800 transition"
+                        title="Eliminar empleado"
+                      >
+                        <Trash2 className="size-5" />
+                      </button>
+
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
+
         </table>
       </div>
 
-      {/* ====================================================== */}
-      {/* ✅ MODAL CREAR EMPLEADO */}
-      {/* ====================================================== */}
+      {/* MODAL CREAR */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Nuevo Empleado</h3>
+              <h3 className="text-lg font-semibold">Nuevo Empleado</h3>
               <button onClick={() => setIsModalOpen(false)}>
                 <X />
               </button>
             </div>
 
             <div className="p-6">
-              <AgregarEmpleadoForm cerrarModal={() => setIsModalOpen(false)} />
+              <AgregarEmpleadoForm 
+                cerrarModal={() => {
+                  setIsModalOpen(false);
+                  setRecargar(true);
+                }}
+              />
             </div>
           </div>
         </div>
       )}
 
-      {/* ====================================================== */}
-      {/* MODAL EDITAR EMPLEADO */}
-      {/* ====================================================== */}
+      {/* MODAL EDITAR */}
       {isEditModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Editar Empleado</h3>
+              <h3 className="text-lg font-semibold">Editar Empleado</h3>
               <button onClick={cerrarModalEditar}>
                 <X />
               </button>
             </div>
 
             <div className="p-6">
-              <EditarEmpleadoForm id_empleado={empleadoSeleccionado} />
+              <EditarEmpleadoForm 
+                id_empleado={empleadoSeleccionado}
+                onEditComplete={() => {
+                  cerrarModalEditar();
+                  setRecargar(true);
+                }}
+              />
             </div>
           </div>
         </div>
       )}
+
     </div>
   );
 }

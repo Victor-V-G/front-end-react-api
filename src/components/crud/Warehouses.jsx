@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Warehouse, Plus, X, Trash2, Pencil } from "lucide-react";
+
 import { 
   getAllBodega, 
   deleteBodega 
@@ -11,65 +12,60 @@ import { AgregarBodegaForm } from "../forms/AgregarBodega";
 import { EditarBodegaForm } from "../forms/EditarBodega";
 
 export function Warehouses() {
+
   const [bodegas, setBodegas] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [bodegaSeleccionada, setBodegaSeleccionada] = useState(null);
-  const [recargar, setRecargar] = useState(false);
 
-  // ===============================
-  // ✅ CARGAR BODEGAS
-  // ===============================
+  // =====================================================
+  // 🔄 CARGAR TODAS LAS BODEGAS
+  // =====================================================
   async function loadBodegas() {
-    const res = await getAllBodega();
+    try {
+      const res = await getAllBodega();
 
-    // ✅ Protección para paginación DRF
-    const data = Array.isArray(res.data)
-      ? res.data
-      : res.data.results;
+      const data = Array.isArray(res.data)
+        ? res.data
+        : res.data.results;
 
-    setBodegas(data);
+      setBodegas(data);
+    } catch (error) {
+      console.error("Error cargando bodegas:", error);
+    }
   }
 
+  // Cargar al montar el componente
   useEffect(() => {
     loadBodegas();
   }, []);
 
-  useEffect(() => {
-    if (!isModalOpen && !isEditModalOpen) {
-      loadBodegas();
+  // =====================================================
+  // 🗑️ ELIMINAR BODEGA
+  // =====================================================
+  async function deleteBodegaF(id) {
+    if (!confirm("¿Seguro que deseas eliminar esta bodega?")) return;
+
+    try {
+      await deleteBodega(id);
+      loadBodegas(); // recargar
+    } catch (e) {
+      console.error("Error al eliminar bodega:", e);
     }
-  }, [isModalOpen, isEditModalOpen]);
-
-  useEffect(() => {
-    if (recargar === true) {
-      loadBodegas();
-      setRecargar(false);
-    }
-  }, [recargar]);
-
-  // ===============================
-  // ✅ ELIMINAR
-  // ===============================
-  async function deleteBodegaF(id_bodega) {
-    const confirmar = confirm("¿Seguro que deseas eliminar esta bodega?");
-    if (!confirmar) return;
-
-    await deleteBodega(id_bodega);
-    setRecargar(true);
   }
 
-  // ===============================
-  // ✅ MODAL EDITAR
-  // ===============================
+  // =====================================================
+  // ✏️ ABRIR MODAL EDITAR
+  // =====================================================
   function abrirModalEditar(id_bodega) {
     setBodegaSeleccionada(id_bodega);
     setIsEditModalOpen(true);
   }
 
   function cerrarModalEditar() {
-    setBodegaSeleccionada(null);
     setIsEditModalOpen(false);
+    setBodegaSeleccionada(null);
+    loadBodegas(); // recargar después de editar
   }
 
   return (
@@ -79,7 +75,7 @@ export function Warehouses() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Warehouse className="size-8 text-indigo-600" />
-          <h2>Gestión de Bodegas</h2>
+          <h2 className="text-xl font-bold">Gestión de Bodegas</h2>
         </div>
 
         <button
@@ -106,74 +102,92 @@ export function Warehouses() {
           </thead>
 
           <tbody>
-            {Array.isArray(bodegas) && bodegas.map((b) => (
-              <tr key={b.id_bodega} className="border-b hover:bg-gray-50">
-                <td className="py-3 px-3">{b.id_bodega}</td>
-                <td className="py-3 px-3">{b.nombre_bodega}</td>
-                <td className="py-3 px-3">{b.ubicacion_bodega}</td>
-                <td className="py-3 px-3">{b.estado_bodega}</td>
-                <td className="py-3 px-3">{b.observaciones_bodega}</td>
+            {Array.isArray(bodegas) && bodegas.map((b, idx) => {
+              
+              const id = b.id_bodega ?? b.IdBodega ?? idx;
+              const nombre = b.nombre_bodega ?? b.NombreBodega ?? "";
+              const ubicacion = b.ubicacion_bodega ?? b.UbicacionBodega ?? "";
+              const estado = b.estado_bodega ?? b.EstadoBodega ?? "";
+              const observaciones = b.observaciones_bodega ?? b.ObservacionesBodega ?? "";
 
-                <td className="py-3 px-3 text-center">
-                  <div className="flex justify-center gap-4">
+              return (
+                <tr key={id} className="border-b hover:bg-gray-50">
+                  <td className="py-3 px-3">{id}</td>
+                  <td className="py-3 px-3">{nombre}</td>
+                  <td className="py-3 px-3">{ubicacion}</td>
+                  <td className="py-3 px-3">{estado}</td>
+                  <td className="py-3 px-3">{observaciones}</td>
 
-                    <button
-                      onClick={() => abrirModalEditar(b.id_bodega)}
-                      className="text-blue-600 hover:text-blue-800 transition"
-                    >
-                      <Pencil className="size-5" />
-                    </button>
+                  <td className="py-3 px-3 text-center">
+                    <div className="flex justify-center gap-4">
 
-                    <button
-                      onClick={() => deleteBodegaF(b.id_bodega)}
-                      className="text-red-600 hover:text-red-800 transition"
-                    >
-                      <Trash2 className="size-5" />
-                    </button>
+                      <button
+                        onClick={() => abrirModalEditar(id)}
+                        className="text-blue-600 hover:text-blue-800 transition"
+                      >
+                        <Pencil className="size-5" />
+                      </button>
 
-                  </div>
-                </td>
-              </tr>
-            ))}
+                      <button
+                        onClick={() => deleteBodegaF(id)}
+                        className="text-red-600 hover:text-red-800 transition"
+                      >
+                        <Trash2 className="size-5" />
+                      </button>
+
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
+
         </table>
       </div>
 
-      {/* ========================= */}
-      {/* ✅ MODAL CREAR */}
-      {/* ========================= */}
+      {/* ===================================================== */}
+      {/* 🟦 MODAL CREAR */}
+      {/* ===================================================== */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Nueva Bodega</h3>
+              <h3 className="text-lg font-semibold">Nueva Bodega</h3>
               <button onClick={() => setIsModalOpen(false)}>
                 <X />
               </button>
             </div>
 
             <div className="p-6">
-              <AgregarBodegaForm cerrarModal={() => setIsModalOpen(false)} />
+              <AgregarBodegaForm 
+                cerrarModal={() => {
+                  setIsModalOpen(false);
+                  loadBodegas();
+                }} 
+              />
             </div>
           </div>
         </div>
       )}
 
-      {/* ========================= */}
-      {/* ✅ MODAL EDITAR */}
-      {/* ========================= */}
+      {/* ===================================================== */}
+      {/* 🟦 MODAL EDITAR */}
+      {/* ===================================================== */}
       {isEditModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Editar Bodega</h3>
+              <h3 className="text-lg font-semibold">Editar Bodega</h3>
               <button onClick={cerrarModalEditar}>
                 <X />
               </button>
             </div>
 
             <div className="p-6">
-              <EditarBodegaForm id_bodega={bodegaSeleccionada} />
+              <EditarBodegaForm 
+                id_bodega={bodegaSeleccionada}
+                onEditComplete={cerrarModalEditar}
+              />
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form";
-import { getAllCargoById, updateCargo } from "../../utils/django-rest-framework-api";
+import { getCargoById, updateCargo } from "../../utils/django-rest-framework-api";
 import { useEffect } from "react";
 
 export function EditarCargoForm({ id_cargo }) {
@@ -13,15 +13,30 @@ export function EditarCargoForm({ id_cargo }) {
 
   useEffect(() => {
     async function cargarCargo() {
-      const res = await getAllCargoById(id_cargo);
-      reset(res.data);
+      const res = await getCargoById(id_cargo);
+      // Mapear datos PascalCase del servidor a snake_case
+      const mappedData = {
+        tipo_cargo: res.data.TipoDeCargo || res.data.tipo_cargo || "",
+        descripcion_cargo: res.data.DescripcionDelCargo || res.data.descripcion_cargo || "",
+        estado_cargo: res.data.EstadoDelCargo || res.data.estado_cargo || "",
+        sueldo_base: res.data.SueldoBase ?? res.data.sueldo_base ?? "",
+      };
+      console.log("Datos de cargo mapeados:", mappedData);
+      reset(mappedData);
     }
 
     if (id_cargo) cargarCargo();
   }, [id_cargo, reset]);
 
   const onSubmitF = handleSubmit(async (data) => {
-    const res = await updateCargo(id_cargo, data);
+    // Mapear a nombres de campos Django (PascalCase)
+    const payload = {
+      TipoDeCargo: data.tipo_cargo,
+      DescripcionDelCargo: data.descripcion_cargo,
+      EstadoDelCargo: data.estado_cargo,
+      SueldoBase: parseInt(data.sueldo_base),
+    };
+    const res = await updateCargo(id_cargo, payload);
     console.log(res);
     reset();
   });

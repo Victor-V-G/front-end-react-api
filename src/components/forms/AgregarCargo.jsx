@@ -11,7 +11,14 @@ export function AgregarCargoForm({ cerrarModal }) {
   } = useForm();
 
   const onSubmitF = handleSubmit(async (data) => {
-    const res = await createCargo(data);
+    // Mapear a nombres de campos Django (PascalCase)
+    const payload = {
+      TipoDeCargo: data.tipo_cargo,
+      DescripcionDelCargo: data.descripcion_cargo,
+      EstadoDelCargo: data.estado_cargo,
+      SueldoBase: parseInt(data.sueldo_base),
+    };
+    const res = await createCargo(payload);
     console.log(res);
     reset();
     cerrarModal();

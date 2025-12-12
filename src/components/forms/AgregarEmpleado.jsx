@@ -11,7 +11,15 @@ export function AgregarEmpleadoForm({ cerrarModal }) {   // ✅ RECIBE FUNCIÓN
   } = useForm();
 
   const onSubmitF = handleSubmit(async (data) => {
-    const res = await createEmpleado(data);
+    // Mapear a nombres de campos Django (PascalCase)
+    const payload = {
+      RutEmpleado: data.rut_empleado,
+      NombreEmpleado: data.nombre_empleado,
+      ApellidoEmpleado: data.apellido_empleado,
+      EdadEmpleado: parseInt(data.edad_empleado),
+      NumeroTelefonoEmpleado: data.numero_telefonico,
+    };
+    const res = await createEmpleado(payload);
     console.log(res);
 
     reset();

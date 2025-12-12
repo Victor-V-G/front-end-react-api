@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { setAuthToken, clearAuthToken } from "../utils/django-rest-framework-api";
 
 export interface User {
   id: number;
@@ -11,7 +12,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (user: User) => void;
+  login: (user: User, accessToken: string, refreshToken: string) => void;
   logout: () => void;
   isAdmin: boolean;
 }
@@ -33,18 +34,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('user');
       }
     }
+    // Restaurar header Authorization si hay token
+    const token = localStorage.getItem('access_token');
+    if (token) setAuthToken(token);
+
     setIsLoading(false);
   }, []);
 
-  const login = (userData: User) => {
+  const login = (userData: User, accessToken: string, refreshToken: string) => {
     setUser(userData);
     localStorage.setItem('user', JSON.stringify(userData));
+    localStorage.setItem('access_token', accessToken);
+    localStorage.setItem('refresh_token', refreshToken);
+    // Establecer header Authorization inmediatamente
+    setAuthToken(accessToken);
   };
 
   const logout = () => {
     setUser(null);
     localStorage.removeItem('user');
-    localStorage.removeItem('access_token'); // Si almacenas token
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    // Limpiar header Authorization en cliente API
+    clearAuthToken();
   };
 
   const isAdmin = user?.is_staff || false;

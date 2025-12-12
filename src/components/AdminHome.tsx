@@ -6,10 +6,11 @@ import { Employees } from './crud/Employees';
 import { Categories } from './crud/Categories';
 import { Positions } from './crud/Positions';
 import { Warehouses } from './crud/Warehouses';
+import { Auditorias } from './crud/Auditorias';
 import { Home, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-type Section = 'home' | 'users' | 'products' | 'employees' | 'categories' | 'positions' | 'warehouses';
+type Section = 'home' | 'users' | 'products' | 'employees' | 'categories' | 'positions' | 'warehouses' | 'auditorias';
 
 export function AdminHome() {
   const [currentSection, setCurrentSection] = useState<Section>('home');
@@ -30,6 +31,8 @@ export function AdminHome() {
         return <Positions />;
       case 'warehouses':
         return <Warehouses />;
+      case 'auditorias':
+        return <Auditorias />;
       case 'home':
       default:
         return (

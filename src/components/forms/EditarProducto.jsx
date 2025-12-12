@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form";
-import { getAllProductoById, updateProducto } from "../../utils/django-rest-framework-api";
+import { getProductoById, updateProducto } from "../../utils/django-rest-framework-api";
 import { useEffect } from "react";
 
 export function EditarProductoForm({ id_producto }) {
@@ -16,8 +16,20 @@ export function EditarProductoForm({ id_producto }) {
   // ======================================================
   useEffect(() => {
     async function cargarProducto() {
-      const res = await getAllProductoById(id_producto);
-      reset(res.data); // ✅ Precarga todos los valores
+      const res = await getProductoById(id_producto);
+      // Mapear datos PascalCase del servidor a snake_case para los campos
+      const mappedData = {
+        codigo_de_barras: res.data.CodigoDeBarras || res.data.codigo_de_barras || "",
+        nombre_producto: res.data.NombreProducto || res.data.nombre_producto || "",
+        marca_producto: res.data.MarcaProducto || res.data.marca_producto || "",
+        valor_producto: res.data.ValorProducto ?? res.data.valor_producto ?? "",
+        stock_producto: res.data.StockProducto ?? res.data.stock_producto ?? "",
+        fecha_de_vencimiento: res.data.FechaDeVencimiento || res.data.fecha_de_vencimiento || "",
+        categoria_producto: res.data.CategoriaProducto ?? res.data.categoria_producto ?? "",
+        bodegas: res.data.Bodegas ?? res.data.bodegas ?? "",
+      };
+      console.log("Datos del producto mapeados:", mappedData);
+      reset(mappedData);
     }
 
     if (id_producto) {
@@ -29,7 +41,18 @@ export function EditarProductoForm({ id_producto }) {
   // ✅ ACTUALIZAR PRODUCTO
   // ======================================================
   const onSubmitF = handleSubmit(async (data) => {
-    const res = await updateProducto(id_producto, data);
+    // Mapear a nombres de campos Django (PascalCase)
+    const payload = {
+      CodigoDeBarras: data.codigo_de_barras,
+      NombreProducto: data.nombre_producto,
+      MarcaProducto: data.marca_producto,
+      ValorProducto: parseInt(data.valor_producto),
+      StockProducto: parseInt(data.stock_producto),
+      FechaDeVencimiento: data.fecha_de_vencimiento,
+      CategoriaProducto: data.categoria_producto ? parseInt(data.categoria_producto) : null,
+      Bodegas: data.bodegas ? parseInt(data.bodegas) : null,
+    };
+    const res = await updateProducto(id_producto, payload);
     console.log(res);
     reset();
   });

@@ -11,7 +11,15 @@ export function AgregarCategoriaForm({ cerrarModal }) {
   } = useForm();
 
   const onSubmitF = handleSubmit(async (data) => {
-    const res = await createCategoria(data);
+    // Mapear nombres de campos a lo que Django espera (PascalCase)
+    const payload = {
+      NombreCategoria: data.nombre_categoria,
+      Descripcion: data.descripcion,
+      Estado: data.estado,
+      Observaciones: data.observaciones,
+    };
+
+    const res = await createCategoria(payload);
     console.log(res);
 
     reset();

@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form";
-import { getAllBodegaById, updateBodega } from "../../utils/django-rest-framework-api";
+import { getBodegaById, updateBodega } from "../../utils/django-rest-framework-api";
 import { useEffect } from "react";
 
 export function EditarBodegaForm({ id_bodega }) {
@@ -13,15 +13,30 @@ export function EditarBodegaForm({ id_bodega }) {
 
   useEffect(() => {
     async function cargarBodega() {
-      const res = await getAllBodegaById(id_bodega);
-      reset(res.data);
+      const res = await getBodegaById(id_bodega);
+      // Mapear datos PascalCase del servidor a snake_case
+      const mappedData = {
+        nombre_bodega: res.data.NombreBodega || res.data.nombre_bodega || "",
+        ubicacion_bodega: res.data.UbicacionBodega || res.data.ubicacion_bodega || "",
+        estado_bodega: res.data.EstadoBodega || res.data.estado_bodega || "",
+        observaciones_bodega: res.data.ObservacionesBodega || res.data.observaciones_bodega || "",
+      };
+      console.log("Datos de bodega mapeados:", mappedData);
+      reset(mappedData);
     }
 
     if (id_bodega) cargarBodega();
   }, [id_bodega, reset]);
 
   const onSubmitF = handleSubmit(async (data) => {
-    const res = await updateBodega(id_bodega, data);
+    // Mapear a nombres de campos Django (PascalCase)
+    const payload = {
+      NombreBodega: data.nombre_bodega,
+      UbicacionBodega: data.ubicacion_bodega,
+      EstadoBodega: data.estado_bodega,
+      ObservacionesBodega: data.observaciones_bodega,
+    };
+    const res = await updateBodega(id_bodega, payload);
     console.log(res);
     reset();
   });

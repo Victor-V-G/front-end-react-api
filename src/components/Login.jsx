@@ -2,7 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { Package, Warehouse } from "lucide-react";
-import { login as apiLogin } from "../utils/django-rest-framework-api";
+import { login as apiLogin, getCurrentUser } from "../utils/django-rest-framework-api";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -23,33 +23,87 @@ export function Login() {
     try {
       setLoginError(null);
 
-      console.log("Datos enviados al login:", data);
-      const res = await apiLogin(data);
-      console.log("Login response:", res);
+      console.log("📝 Form data received:", data);
+      console.log("📝 Sending to: http://localhost:8000/api/token/");
+      console.log("📝 Payload:", JSON.stringify(data));
+      
+      const resLogin = await apiLogin(data);
+      console.log("✅ Login response:", resLogin);
 
-      // ✅ SI EL LOGIN ES CORRECTO
-      if (res.status === 200) {
-        // Extraer información del usuario de la respuesta
-        const userData = res.data;
-        
-        // Crear objeto de usuario con los datos necesarios
-        const userObject = {
-          id: userData.user?.id || userData.id,
-          username: userData.user?.username || userData.username,
-          email: userData.user?.email || userData.email,
-          is_staff: userData.user?.is_staff || userData.is_staff || false,
-        };
+      // ✅ SI EL LOGIN ES CORRECTO - Obtener tokens
+      if (resLogin.status === 200) {
+        const { access, refresh } = resLogin.data;
+
+        // Guardar tokens temporalmente para hacer el siguiente request
+        localStorage.setItem("access_token", access);
+        localStorage.setItem("refresh_token", refresh);
+
+        // Intentar obtener datos del usuario actual; si falla, usar el token como fallback
+        let userObject = null;
+        try {
+          const resUser = await getCurrentUser();
+          console.log("User response:", resUser);
+
+          // La API puede retornar un array o un objeto
+          const usuariosData = resUser.data;
+          const userData = Array.isArray(usuariosData) ? usuariosData[0] : usuariosData;
+
+          if (userData && (userData.id || userData.IdUsuarios)) {
+            userObject = {
+              id: userData.id || userData.IdUsuarios,
+              username: userData.Username || userData.username,
+              email: userData.CorreoElectronico || userData.email || "",
+              is_staff: userData.Cargo && userData.Cargo.TipoDeCargo === "Administrador",
+              cargo: userData.Cargo?.TipoDeCargo,
+              empleado: userData.Empleado,
+            };
+          }
+        } catch (err) {
+          console.warn("/me/ fallo o no tiene registro Usuarios; aplicando fallback desde token", err);
+          // Decodificar el payload del JWT como fallback para obtener user_id
+          try {
+            const parseJwt = (token) => {
+              const base64Url = token.split('.')[1];
+              const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+              const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+              }).join(''));
+              return JSON.parse(jsonPayload);
+            };
+
+            const payload = parseJwt(access);
+            const username = payload.username || data.username || "";
+            
+            userObject = {
+              id: payload.user_id || payload.userId || null,
+              username: username,
+              email: payload.email || "",
+              is_staff: username === "Admin" || payload.is_staff || false,
+            };
+            
+            console.log("Datos del usuario obtenidos del JWT:", userObject);
+          } catch (decodeErr) {
+            console.error('No se pudo decodificar el token para obtener user id', decodeErr);
+          }
+        }
+
+        if (!userObject || !userObject.id) {
+          throw new Error("No se pudieron obtener los datos del usuario");
+        }
 
         console.log("Usuario autenticado:", userObject);
 
         // Guardar en el contexto
-        login(userObject);
+        login(userObject, access, refresh);
 
         // Limpiar formulario
         reset();
 
         // Redirigir según rol
-        if (userObject.is_staff) {
+        // Si el usuario es "Admin", siempre va al admin home
+        if (userObject.username === "Admin") {
+          navigate("/admin");
+        } else if (userObject.is_staff) {
           navigate("/admin");
         } else {
           navigate("/home");
@@ -59,11 +113,18 @@ export function Login() {
     } catch (error) {
       console.error("Error de login:", error);
 
+      // Limpiar tokens si hay error
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+
       // ✅ ERROR DE CREDENCIALES INCORRECTAS
       if (error.response?.status === 400 || error.response?.status === 401) {
         setLoginError("Usuario o contraseña incorrectos");
+      } else if (error.response?.status === 403) {
+        console.error("❌ Detalles del 403:", error.response?.data);
+        setLoginError("El usuario no tiene permisos suficientes. Asegúrate de que tenga un Cargo asignado.");
       } else {
-        setLoginError("Error al conectar con el servidor");
+        setLoginError("Error al conectar con el servidor o al obtener datos del usuario");
       }
     }
   });

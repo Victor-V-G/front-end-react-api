@@ -11,7 +11,14 @@ export function AgregarBodegaForm({ cerrarModal }) {
   } = useForm();
 
   const onSubmitF = handleSubmit(async (data) => {
-    const res = await createBodega(data);
+    // Mapear a nombres de campos Django (PascalCase)
+    const payload = {
+      NombreBodega: data.nombre_bodega,
+      UbicacionBodega: data.ubicacion_bodega,
+      EstadoBodega: data.estado_bodega,
+      ObservacionesBodega: data.observaciones_bodega,
+    };
+    const res = await createBodega(payload);
     console.log(res);
 
     reset();

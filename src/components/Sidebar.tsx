@@ -1,4 +1,4 @@
-import { Home, Users, Package, UserCog, Tag, Briefcase, Warehouse, LogOut } from 'lucide-react';
+import { Home, Users, Package, UserCog, Tag, Briefcase, Warehouse, LogOut, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface SidebarProps {
@@ -23,6 +23,7 @@ export function Sidebar({ currentSection, onSectionChange, onLogout }: SidebarPr
     { id: 'categories', label: 'Categorías', icon: Tag },
     { id: 'positions', label: 'Cargos', icon: Briefcase },
     { id: 'warehouses', label: 'Bodegas', icon: Warehouse },
+    { id: 'auditorias', label: 'Auditorías', icon: FileText },
   ];
 
   return (

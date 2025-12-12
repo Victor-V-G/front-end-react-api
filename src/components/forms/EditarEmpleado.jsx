@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form"
-import { getAllEmpleadoById, updateEmpleado } from "../../utils/django-rest-framework-api";
+import { getEmpleadoById, updateEmpleado } from "../../utils/django-rest-framework-api";
 import { useEffect } from "react";
 
 export function EditarEmpleadoForm({id_empleado}) {
@@ -8,8 +8,17 @@ export function EditarEmpleadoForm({id_empleado}) {
 
     useEffect(() => {
         async function cargarEmpleado() {
-            const res = await getAllEmpleadoById(id_empleado);
-            reset(res.data); // Precarga todos los valores en el form
+            const res = await getEmpleadoById(id_empleado);
+            // Mapear datos PascalCase del servidor a snake_case
+            const mappedData = {
+                rut_empleado: res.data.RutEmpleado || res.data.rut_empleado || "",
+                nombre_empleado: res.data.NombreEmpleado || res.data.nombre_empleado || "",
+                apellido_empleado: res.data.ApellidoEmpleado || res.data.apellido_empleado || "",
+                edad_empleado: res.data.EdadEmpleado ?? res.data.edad_empleado ?? "",
+                numero_telefonico: res.data.NumeroTelefonoEmpleado || res.data.numero_telefonico || "",
+            };
+            console.log("Datos de empleado mapeados:", mappedData);
+            reset(mappedData);
         }
 
         if (id_empleado) {
@@ -18,7 +27,15 @@ export function EditarEmpleadoForm({id_empleado}) {
     }, [id_empleado, reset]);
 
     const onSubmitF = handleSubmit(async data => {
-        const res = await updateEmpleado(id_empleado, data)
+        // Mapear a nombres de campos Django (PascalCase)
+        const payload = {
+            RutEmpleado: data.rut_empleado,
+            NombreEmpleado: data.nombre_empleado,
+            ApellidoEmpleado: data.apellido_empleado,
+            EdadEmpleado: parseInt(data.edad_empleado),
+            NumeroTelefonoEmpleado: data.numero_telefonico,
+        };
+        const res = await updateEmpleado(id_empleado, payload)
         console.log(res)
         reset()
     })

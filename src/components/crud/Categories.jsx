@@ -11,22 +11,19 @@ import { AgregarCategoriaForm } from "../forms/AgregarCategoria";
 import { EditarCategoriaForm } from "../forms/EditarCategoria";
 
 export function Categories() {
+
   const [categorias, setCategorias] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null);
   const [recargar, setRecargar] = useState(false);
 
-  // ===============================
-  // ✅ CARGAR CATEGORÍAS
-  // ===============================
+  // ============================================================
+  // 🔄 CARGAR CATEGORÍAS
+  // ============================================================
   async function loadCategorias() {
     const res = await getAllCategoria();
-
-    const data = Array.isArray(res.data)
-      ? res.data
-      : res.data.results;
-
+    const data = Array.isArray(res.data) ? res.data : res.data.results;
     setCategorias(data);
   }
 
@@ -41,26 +38,24 @@ export function Categories() {
   }, [isModalOpen, isEditModalOpen]);
 
   useEffect(() => {
-    if (recargar === true) {
+    if (recargar) {
       loadCategorias();
       setRecargar(false);
     }
   }, [recargar]);
 
-  // ===============================
-  // ✅ ELIMINAR
-  // ===============================
+  // ============================================================
+  // 🗑️ ELIMINAR
+  // ============================================================
   async function deleteCategoriaF(id_categoria) {
-    const confirmar = confirm("¿Seguro que deseas eliminar esta categoría?");
-    if (!confirmar) return;
-
+    if (!confirm("¿Seguro que deseas eliminar esta categoría?")) return;
     await deleteCategoria(id_categoria);
     setRecargar(true);
   }
 
-  // ===============================
-  // ✅ MODAL EDITAR
-  // ===============================
+  // ============================================================
+  // ✏️ EDITAR
+  // ============================================================
   function abrirModalEditar(id_categoria) {
     setCategoriaSeleccionada(id_categoria);
     setIsEditModalOpen(true);
@@ -78,7 +73,7 @@ export function Categories() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Tag className="size-8 text-orange-600" />
-          <h2>Gestión de Categorías</h2>
+          <h2 className="text-xl font-semibold">Gestión de Categorías</h2>
         </div>
 
         <button
@@ -105,72 +100,96 @@ export function Categories() {
           </thead>
 
           <tbody>
-            {Array.isArray(categorias) && categorias.map((c) => (
-              <tr key={c.id_categoria_producto} className="border-b hover:bg-gray-50">
-                <td className="py-3 px-3">{c.id_categoria_producto}</td>
-                <td className="py-3 px-3">{c.nombre_categoria}</td>
-                <td className="py-3 px-3">{c.descripcion}</td>
-                <td className="py-3 px-3">{c.estado}</td>
-                <td className="py-3 px-3">{c.observaciones}</td>
+            {Array.isArray(categorias) && categorias.map((c, idx) => {
 
-                <td className="py-3 px-3 text-center">
-                  <div className="flex justify-center gap-4">
-                    <button
-                      onClick={() => abrirModalEditar(c.id_categoria_producto)}
-                      className="text-blue-600 hover:text-blue-800"
-                    >
-                      <Pencil className="size-5" />
-                    </button>
+              const id =
+                c.id_categoria_producto ??
+                c.IdCategoriaProducto ??
+                c.IdCategoria ??
+                idx;
 
-                    <button
-                      onClick={() => deleteCategoriaF(c.id_categoria_producto)}
-                      className="text-red-600 hover:text-red-800"
-                    >
-                      <Trash2 className="size-5" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+              const nombre = c.nombre_categoria ?? c.NombreCategoria ?? "";
+              const descripcion = c.descripcion ?? c.Descripcion ?? "";
+              const estado = c.estado ?? c.Estado ?? "";
+              const observaciones = c.observaciones ?? c.Observaciones ?? "";
+
+              return (
+                <tr key={id} className="border-b hover:bg-gray-50">
+                  <td className="py-3 px-3">{id}</td>
+                  <td className="py-3 px-3">{nombre}</td>
+                  <td className="py-3 px-3">{descripcion}</td>
+                  <td className="py-3 px-3">{estado}</td>
+                  <td className="py-3 px-3">{observaciones}</td>
+
+                  <td className="py-3 px-3 text-center">
+                    <div className="flex justify-center gap-4">
+
+                      <button
+                        onClick={() => abrirModalEditar(id)}
+                        className="text-blue-600 hover:text-blue-800"
+                      >
+                        <Pencil className="size-5" />
+                      </button>
+
+                      <button
+                        onClick={() => deleteCategoriaF(id)}
+                        className="text-red-600 hover:text-red-800"
+                      >
+                        <Trash2 className="size-5" />
+                      </button>
+
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
+
         </table>
       </div>
 
-      {/* ========================= */}
-      {/* ✅ MODAL CREAR */}
-      {/* ========================= */}
+      {/* MODAL CREAR */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-lg w-full">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Nueva Categoría</h3>
+              <h3 className="text-lg font-semibold">Nueva Categoría</h3>
               <button onClick={() => setIsModalOpen(false)}>
                 <X />
               </button>
             </div>
 
             <div className="p-6">
-              <AgregarCategoriaForm cerrarModal={() => setIsModalOpen(false)} />
+              <AgregarCategoriaForm
+                cerrarModal={() => {
+                  setIsModalOpen(false);
+                  setRecargar(true);
+                }}
+              />
             </div>
           </div>
         </div>
       )}
 
-      {/* ========================= */}
-      {/* ✅ MODAL EDITAR */}
-      {/* ========================= */}
+      {/* MODAL EDITAR */}
       {isEditModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-lg w-full">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Editar Categoría</h3>
+              <h3 className="text-lg font-semibold">Editar Categoría</h3>
               <button onClick={cerrarModalEditar}>
                 <X />
               </button>
             </div>
 
             <div className="p-6">
-              <EditarCategoriaForm id_categoria={categoriaSeleccionada} />
+              <EditarCategoriaForm
+                id_categoria={categoriaSeleccionada}
+                onEditComplete={() => {
+                  cerrarModalEditar();
+                  setRecargar(true);
+                }}
+              />
             </div>
           </div>
         </div>

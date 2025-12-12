@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,25 +5,30 @@ import { Users as UsersIcon, Plus, X, Trash2, Pencil } from "lucide-react";
 
 import {
   getAllUsuario,
-  deleteUsuarioPerfil
+  deleteUsuario
 } from "../../utils/django-rest-framework-api";
 
 import { AgregarUsuarioForm } from "../forms/AgregarUsuario";
 import { EditarUsuarioForm } from "../forms/EditarUsuario";
 
 export function Users() {
+
   const [usuarios, setUsuarios] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [usuarioSeleccionado, setUsuarioSeleccionado] = useState(null);
 
-  // ==============================
-  // CARGAR USUARIOS
-  // ==============================
+  // =====================================================
+  // 🔄 CARGAR USUARIOS
+  // =====================================================
   async function loadUsuarios() {
-    const res = await getAllUsuario();
-    const data = Array.isArray(res.data) ? res.data : res.data.results;
-    setUsuarios(data);
+    try {
+      const res = await getAllUsuario();
+      const data = Array.isArray(res.data) ? res.data : res.data.results;
+      setUsuarios(data);
+    } catch (e) {
+      console.error("Error cargando usuarios:", e);
+    }
   }
 
   useEffect(() => {
@@ -37,20 +41,24 @@ export function Users() {
     }
   }, [isModalOpen, isEditModalOpen]);
 
-  // ==============================
-  // ELIMINAR
-  // ==============================
+  // =====================================================
+  // 🗑️ ELIMINAR USUARIO
+  // =====================================================
   async function deleteUsuarioF(id_usuario) {
     const confirmar = confirm("¿Eliminar este usuario?");
     if (!confirmar) return;
 
-    await deleteUsuarioPerfil(id_usuario);
-    loadUsuarios();
+    try {
+      await deleteUsuario(id_usuario);
+      loadUsuarios();
+    } catch (e) {
+      console.error("Error eliminando usuario:", e);
+    }
   }
 
-  // ==============================
-  // EDITAR
-  // ==============================
+  // =====================================================
+  // ✏️ EDITAR USUARIO
+  // =====================================================
   function abrirModalEditar(id_usuario) {
     setUsuarioSeleccionado(id_usuario);
     setIsEditModalOpen(true);
@@ -64,7 +72,7 @@ export function Users() {
   return (
     <div className="bg-white rounded-xl shadow-sm p-6">
 
-      {/* HEADER */}
+      {/* ================= HEADER ================= */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <UsersIcon className="size-8 text-blue-600" />
@@ -80,79 +88,118 @@ export function Users() {
         </button>
       </div>
 
-      {/* TABLA */}
+      {/* ================= TABLA ================= */}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="border-b">
               <th className="py-3 px-4 text-left">ID</th>
               <th className="py-3 px-4 text-left">Username</th>
-              <th className="py-3 px-4 text-left">Email</th>
+              <th className="py-3 px-4 text-left">Correo</th>
               <th className="py-3 px-4 text-left">Empleado</th>
               <th className="py-3 px-4 text-center">Acciones</th>
             </tr>
           </thead>
 
           <tbody>
-            {usuarios.map((u) => (
-              <tr key={u.id} className="border-b hover:bg-gray-50">
-                <td className="py-3 px-4">{u.id}</td>
-                <td className="py-3 px-4 font-medium">{u.username}</td>
-                <td className="py-3 px-4">{u.correo_electronico}</td>
-                <td className="py-3 px-4">{u.empleado ?? "Sin asignar"}</td>
+            {Array.isArray(usuarios) && usuarios.map((u, idx) => {
 
-                <td className="py-3 px-4 text-center">
-                  <div className="flex justify-center gap-4">
+              // ⚙️ Compatibilidad con distintos nombres del backend
+              const id = u.id ?? u.IdUsuarios ?? u.IdUsuario ?? idx;
+              const username = u.username ?? u.Username ?? "";
+              const correo =
+                u.correo_electronico ??
+                u.CorreoElectronico ??
+                u.email ??
+                "";
 
-                    <button
-                      onClick={() => abrirModalEditar(u.id)}
-                      className="text-blue-600 hover:text-blue-800"
-                    >
-                      <Pencil className="size-5" />
-                    </button>
+              // Si empleado viene como objeto:
+              let empleado = "";
+              if (typeof u.Empleado === "object" && u.Empleado !== null) {
+                // Es un objeto nested (por depth=1)
+                empleado =
+                  u.Empleado.NombreEmpleado ??
+                  `${u.Empleado.nombre_empleado || ""} ${u.Empleado.apellido_empleado || ""}`.trim() ??
+                  "Sin asignar";
+              } else if (typeof u.empleado === "object" && u.empleado !== null) {
+                // Fallback a snake_case
+                empleado =
+                  u.empleado.NombreEmpleado ??
+                  `${u.empleado.nombre_empleado || ""} ${u.empleado.apellido_empleado || ""}`.trim() ??
+                  "Sin asignar";
+              } else {
+                // Es un ID o string simple
+                empleado = u.Empleado ?? u.empleado ?? "Sin asignar";
+              }
 
-                    <button
-                      onClick={() => deleteUsuarioF(u.id)}
-                      className="text-red-600 hover:text-red-800"
-                    >
-                      <Trash2 className="size-5" />
-                    </button>
+              return (
+                <tr key={id} className="border-b hover:bg-gray-50">
+                  <td className="py-3 px-4">{id}</td>
+                  <td className="py-3 px-4 font-medium">{username}</td>
+                  <td className="py-3 px-4">{correo}</td>
+                  <td className="py-3 px-4">{empleado}</td>
 
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  <td className="py-3 px-4 text-center">
+                    <div className="flex justify-center gap-4">
+
+                      <button
+                        onClick={() => abrirModalEditar(id)}
+                        className="text-blue-600 hover:text-blue-800"
+                      >
+                        <Pencil className="size-5" />
+                      </button>
+
+                      <button
+                        onClick={() => deleteUsuarioF(id)}
+                        className="text-red-600 hover:text-red-800"
+                      >
+                        <Trash2 className="size-5" />
+                      </button>
+
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
+
         </table>
       </div>
 
-      {/* MODAL CREAR */}
+      {/* ================= MODAL CREAR ================= */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Nuevo Usuario</h3>
+              <h3 className="font-semibold text-lg">Nuevo Usuario</h3>
               <button onClick={() => setIsModalOpen(false)}>
                 <X />
               </button>
             </div>
+
             <div className="p-6">
-              <AgregarUsuarioForm cerrarModal={() => setIsModalOpen(false)} />
+              <AgregarUsuarioForm
+                cerrarModal={() => {
+                  setIsModalOpen(false);
+                  loadUsuarios();
+                }}
+              />
             </div>
           </div>
         </div>
       )}
 
-      {/* MODAL EDITAR */}
+      {/* ================= MODAL EDITAR ================= */}
       {isEditModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Editar Usuario</h3>
+              <h3 className="font-semibold text-lg">Editar Usuario</h3>
               <button onClick={cerrarModalEditar}>
                 <X />
               </button>
             </div>
+
             <div className="p-6">
               <EditarUsuarioForm
                 id_usuario={usuarioSeleccionado}

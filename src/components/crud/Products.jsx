@@ -7,6 +7,7 @@ import { AgregarProductoForm } from "../forms/AgregarProducto";
 import { EditarProductoForm } from "../forms/EditarProducto";
 
 export function Products() {
+
   const [productos, setProductos] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -14,11 +15,15 @@ export function Products() {
   const [recargar, setRecargar] = useState(false);
 
   // ============================================================
-  // CARGAR PRODUCTOS DESDE DJANGO
+  // 🔄 CARGAR PRODUCTOS
   // ============================================================
   async function loadProducto() {
     const res = await getAllProducto();
-    setProductos(res.data);
+
+    // Compatibilidad con DRF (lista o paginación)
+    const data = Array.isArray(res.data) ? res.data : res.data.results;
+
+    setProductos(data);
   }
 
   useEffect(() => {
@@ -32,25 +37,24 @@ export function Products() {
   }, [isModalOpen, isEditModalOpen]);
 
   useEffect(() => {
-    if (recargar === true) {
+    if (recargar) {
       loadProducto();
       setRecargar(false);
     }
   }, [recargar]);
 
   // ============================================================
-  // ELIMINAR
+  // 🗑️ ELIMINAR PRODUCTO
   // ============================================================
   async function deleteProductoF(id_producto) {
-    const confirmacion = confirm("¿Seguro que deseas eliminar este producto?");
-    if (!confirmacion) return;
+    if (!confirm("¿Seguro que deseas eliminar este producto?")) return;
 
     await deleteProducto(id_producto);
     setRecargar(true);
   }
 
   // ============================================================
-  // MODAL EDITAR
+  // ✏️ MODAL EDITAR
   // ============================================================
   function abrirModalEditar(id_producto) {
     setProductoSeleccionado(id_producto);
@@ -64,11 +68,12 @@ export function Products() {
 
   return (
     <div className="bg-white rounded-xl shadow-sm p-6">
+
       {/* HEADER */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Package className="size-8 text-green-600" />
-          <h2>Gestión de Productos</h2>
+          <h2 className="text-xl font-semibold">Gestión de Productos</h2>
         </div>
 
         <button
@@ -92,99 +97,115 @@ export function Products() {
               <th className="py-3 px-3 text-left">Valor</th>
               <th className="py-3 px-3 text-left">Stock</th>
               <th className="py-3 px-3 text-left">Vencimiento</th>
-              <th className="py-3 px-3 text-left">ID Categoría</th>
-              <th className="py-3 px-3 text-left">ID Bodega</th>
+              <th className="py-3 px-3 text-left">Categoría</th>
+              <th className="py-3 px-3 text-left">Bodega</th>
               <th className="py-3 px-3 text-center">Acciones</th>
             </tr>
           </thead>
 
           <tbody>
-            {Array.isArray(productos) && productos.map((p) => (
-              <tr
-                key={p.id_producto}
-                className="border-b hover:bg-gray-50"
-              >
-                <td className="py-3 px-3">{p.id_producto}</td>
-                <td className="py-3 px-3">{p.codigo_de_barras}</td>
-                <td className="py-3 px-3">{p.nombre_producto}</td>
-                <td className="py-3 px-3">{p.marca_producto}</td>
-                <td className="py-3 px-3">
-                  ${Number(p.valor_producto).toLocaleString()}
-                </td>
-                <td className="py-3 px-3">{p.stock_producto}</td>
-                <td className="py-3 px-3">{p.fecha_de_vencimiento}</td>
-                <td className="py-3 px-3">
-                  {p.categoria_producto ?? "—"}
-                </td>
-                <td className="py-3 px-3">
-                  {p.bodegas ?? "—"}
-                </td>
+            {Array.isArray(productos) && productos.map((p, idx) => {
 
-                {/* ACCIONES */}
-                <td className="py-3 px-3 text-center">
-                  <div className="flex justify-center gap-4">
-                    <button
-                      onClick={() => abrirModalEditar(p.id_producto)}
-                      className="text-blue-600 hover:text-blue-800 transition"
-                      title="Editar"
-                    >
-                      <Pencil className="size-5" />
-                    </button>
+              const id = p.id_producto ?? p.IdProducto ?? idx;
+              const codigo = p.codigo_de_barras ?? p.CodigoDeBarras ?? "";
+              const nombre = p.nombre_producto ?? p.NombreProducto ?? "";
+              const marca = p.marca_producto ?? p.MarcaProducto ?? "";
+              const valor = p.valor_producto ?? p.ValorProducto ?? "";
+              const stock = p.stock_producto ?? p.StockProducto ?? "";
+              const fecha = p.fecha_de_vencimiento ?? p.FechaDeVencimiento ?? "";
+              const categoria = p.categoria_producto ?? p.CategoriaProducto ?? "";
+              const bodega = p.bodegas ?? p.Bodegas ?? "";
 
-                    <button
-                      onClick={() => deleteProductoF(p.id_producto)}
-                      className="text-red-600 hover:text-red-800 transition"
-                      title="Eliminar"
-                    >
-                      <Trash2 className="size-5" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+              return (
+                <tr key={id} className="border-b hover:bg-gray-50">
+                  <td className="py-3 px-3">{id}</td>
+                  <td className="py-3 px-3">{codigo}</td>
+                  <td className="py-3 px-3">{nombre}</td>
+                  <td className="py-3 px-3">{marca}</td>
+
+                  <td className="py-3 px-3">
+                    {valor ? `$${Number(valor).toLocaleString()}` : "—"}
+                  </td>
+
+                  <td className="py-3 px-3">{stock || "—"}</td>
+                  <td className="py-3 px-3">{fecha || "—"}</td>
+                  <td className="py-3 px-3">{categoria || "—"}</td>
+                  <td className="py-3 px-3">{bodega || "—"}</td>
+
+                  {/* ACCIONES */}
+                  <td className="py-3 px-3 text-center">
+                    <div className="flex justify-center gap-4">
+
+                      <button
+                        onClick={() => abrirModalEditar(id)}
+                        className="text-blue-600 hover:text-blue-800"
+                      >
+                        <Pencil className="size-5" />
+                      </button>
+
+                      <button
+                        onClick={() => deleteProductoF(id)}
+                        className="text-red-600 hover:text-red-800"
+                      >
+                        <Trash2 className="size-5" />
+                      </button>
+
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
+
         </table>
       </div>
 
-      {/* ====================================================== */}
-      {/* MODAL CREAR */}
-      {/* ====================================================== */}
+      {/* ======================== MODAL CREAR ======================== */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-2xl w-50">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Nuevo Producto</h3>
+              <h3 className="text-lg font-semibold">Nuevo Producto</h3>
               <button onClick={() => setIsModalOpen(false)}>
                 <X />
               </button>
             </div>
 
             <div className="p-6">
-              <AgregarProductoForm cerrarModal={() => setIsModalOpen(false)} />
+              <AgregarProductoForm
+                cerrarModal={() => {
+                  setIsModalOpen(false);
+                  loadProducto();
+                }}
+              />
             </div>
           </div>
         </div>
       )}
 
-      {/* ====================================================== */}
-      {/* MODAL EDITAR */}
-      {/* ====================================================== */}
+      {/* ======================== MODAL EDITAR ======================== */}
       {isEditModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl max-w-2xl w-50">
             <div className="flex justify-between items-center p-6 border-b">
-              <h3>Editar Producto</h3>
+              <h3 className="text-lg font-semibold">Editar Producto</h3>
               <button onClick={cerrarModalEditar}>
                 <X />
               </button>
             </div>
 
             <div className="p-6">
-              <EditarProductoForm id_producto={productoSeleccionado} />
+              <EditarProductoForm
+                id_producto={productoSeleccionado}
+                cerrarModal={cerrarModalEditar}
+              />
             </div>
+
           </div>
         </div>
       )}
+
     </div>
   );
 }
+
