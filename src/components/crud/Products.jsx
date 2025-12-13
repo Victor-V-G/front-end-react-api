@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Package, Plus, X, Trash2, Pencil } from "lucide-react";
+import { Package, Plus, X, Trash2, Pencil, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { getAllProducto, deleteProducto } from "../../utils/django-rest-framework-api";
 import { AgregarProductoForm } from "../forms/AgregarProducto";
 import { EditarProductoForm } from "../forms/EditarProducto";
@@ -13,17 +14,27 @@ export function Products() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [productoSeleccionado, setProductoSeleccionado] = useState(null);
   const [recargar, setRecargar] = useState(false);
+  const [showPermissionError, setShowPermissionError] = useState(false);
+  const navigate = useNavigate();
 
   // ============================================================
   // 🔄 CARGAR PRODUCTOS
   // ============================================================
   async function loadProducto() {
-    const res = await getAllProducto();
+    try {
+      const res = await getAllProducto();
 
-    // Compatibilidad con DRF (lista o paginación)
-    const data = Array.isArray(res.data) ? res.data : res.data.results;
+      // Compatibilidad con DRF (lista o paginación)
+      const data = Array.isArray(res.data) ? res.data : res.data.results;
 
-    setProductos(data);
+      setProductos(data);
+    } catch (error) {
+      if (error.response?.status === 403) {
+        setShowPermissionError(true);
+      } else {
+        console.error("Error al cargar productos:", error);
+      }
+    }
   }
 
   useEffect(() => {
@@ -204,6 +215,41 @@ export function Products() {
           </div>
         </div>
       )}
+
+      {/* MODAL PERMISOS INSUFICIENTES */}
+      {showPermissionError && (
+        <div className="absolute inset-0  bg-opacity-50 flex items-center justify-center z-50 rounded-xl">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8 border border-gray-200">
+            
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-bold text-red-600">
+                Permisos Insuficientes
+              </h3>
+              <button
+                onClick={() => navigate("/home")}
+                className="text-gray-400 hover:text-gray-600 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-gray-700 mb-6 leading-relaxed text-center">
+              No cuentas con los permisos suficientes para acceder a este módulo de gestión de productos.
+            </p>
+
+            <div className="flex justify-center">
+              <button
+                onClick={() => navigate("/home/inicio")}
+                className="flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition bg-red"
+              >
+                Salir al Home
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
 
     </div>
   );

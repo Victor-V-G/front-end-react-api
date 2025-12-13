@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Tag, Plus, X, Trash2, Pencil } from "lucide-react";
+import { Tag, Plus, X, Trash2, Pencil, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import {
   getAllCategoria,
   deleteCategoria
@@ -17,14 +18,24 @@ export function Categories() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(null);
   const [recargar, setRecargar] = useState(false);
+  const [showPermissionError, setShowPermissionError] = useState(false);
+  const navigate = useNavigate();
 
   // ============================================================
   // 🔄 CARGAR CATEGORÍAS
   // ============================================================
   async function loadCategorias() {
-    const res = await getAllCategoria();
-    const data = Array.isArray(res.data) ? res.data : res.data.results;
-    setCategorias(data);
+    try {
+      const res = await getAllCategoria();
+      const data = Array.isArray(res.data) ? res.data : res.data.results;
+      setCategorias(data);
+    } catch (error) {
+      if (error.response?.status === 403) {
+        setShowPermissionError(true);
+      } else {
+        console.error("Error al cargar categorías:", error);
+      }
+    }
   }
 
   useEffect(() => {
@@ -151,7 +162,7 @@ export function Categories() {
       {/* MODAL CREAR */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl max-w-lg w-full">
+          <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
               <h3 className="text-lg font-semibold">Nueva Categoría</h3>
               <button onClick={() => setIsModalOpen(false)}>
@@ -174,7 +185,7 @@ export function Categories() {
       {/* MODAL EDITAR */}
       {isEditModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl max-w-lg w-full">
+          <div className="bg-white rounded-xl max-w-lg w-50">
             <div className="flex justify-between items-center p-6 border-b">
               <h3 className="text-lg font-semibold">Editar Categoría</h3>
               <button onClick={cerrarModalEditar}>
@@ -191,6 +202,40 @@ export function Categories() {
                 }}
               />
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PERMISOS INSUFICIENTES */}
+      {showPermissionError && (
+        <div className="absolute inset-0 bg-opacity-50 flex items-center justify-center z-50 rounded-xl">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8 border border-gray-200">
+            
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-bold text-red-600">
+                Permisos Insuficientes
+              </h3>
+              <button
+                onClick={() => navigate("/home")}
+                className="text-gray-400 hover:text-gray-600 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-gray-700 mb-6 leading-relaxed text-center">
+              No cuentas con los permisos suficientes para acceder a este módulo de gestión de categorías.
+            </p>
+
+            <div className="flex justify-center">
+              <button
+                onClick={() => navigate("/home/inicio")}
+                className="flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition"
+              >
+                Salir al Home
+              </button>
+            </div>
+
           </div>
         </div>
       )}

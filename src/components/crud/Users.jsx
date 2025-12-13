@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Users as UsersIcon, Plus, X, Trash2, Pencil } from "lucide-react";
+import { Users as UsersIcon, Plus, X, Trash2, Pencil, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 import {
   getAllUsuario,
@@ -17,6 +18,8 @@ export function Users() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [usuarioSeleccionado, setUsuarioSeleccionado] = useState(null);
+  const [showPermissionError, setShowPermissionError] = useState(false);
+  const navigate = useNavigate();
 
   // =====================================================
   // 🔄 CARGAR USUARIOS
@@ -26,8 +29,12 @@ export function Users() {
       const res = await getAllUsuario();
       const data = Array.isArray(res.data) ? res.data : res.data.results;
       setUsuarios(data);
-    } catch (e) {
-      console.error("Error cargando usuarios:", e);
+    } catch (error) {
+      if (error.response?.status === 403) {
+        setShowPermissionError(true);
+      } else {
+        console.error("Error cargando usuarios:", error);
+      }
     }
   }
 
@@ -208,6 +215,46 @@ export function Users() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* MODAL PERMISOS INSUFICIENTES */}
+      {showPermissionError && (
+        <>
+          {/* Overlay que no cubre la sidebar */}
+          <div className="fixed top-0 bottom-0 left-64 right-0 bg-black bg-opacity-50 flex items-center justify-center z-40"></div>
+          <div className="fixed top-0 bottom-0 left-64 right-0 flex items-center justify-center z-50">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8 border border-gray-200">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-red-600">
+                  Permisos Insuficientes
+                </h3>
+                <button onClick={() => navigate('/home')} className="text-gray-400 hover:text-gray-600 transition">
+                  <X className="size-6" />
+                </button>
+              </div>
+
+              <p className="text-gray-700 mb-6 leading-relaxed text-center">
+                No cuentas con los permisos suficientes para acceder a este módulo de gestión de usuarios.
+              </p>
+              <div className="flex justify-center gap-3">
+                <button
+                  onClick={() => setShowPermissionError(false)}
+                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+                >
+                  <X className="size-4" />
+                  Cerrar
+                </button>
+                <button
+                  onClick={() => navigate('/home')}
+                  className="flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition"
+                >
+                  <LogOut className="size-4" />
+                  Salir al Home
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
       )}
 
     </div>

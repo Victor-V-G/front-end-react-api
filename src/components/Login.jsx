@@ -102,11 +102,11 @@ export function Login() {
         // Redirigir según rol
         // Si el usuario es "Admin", siempre va al admin home
         if (userObject.username === "Admin") {
-          navigate("/admin");
+          navigate("/admin/inicio");
         } else if (userObject.is_staff) {
-          navigate("/admin");
+          navigate("/admin/inicio");
         } else {
-          navigate("/home");
+          navigate("/home/inicio");
         }
       }
 

@@ -1,0 +1,541 @@
+================================================================================
+DOCUMENTACIÓN COMPLETA DE LAS APIs - SISTEMA DE GESTIÓN DE INVENTARIO
+================================================================================
+
+Fecha de creación: Diciembre 13, 2025
+Versión: 1.0
+Proyecto: Front-end React + Backend Django REST Framework
+
+================================================================================
+1. INTRODUCCIÓN
+================================================================================
+
+Este documento describe completamente las APIs utilizadas en el sistema de gestión
+de inventario. El frontend React consume un backend Django REST Framework que
+proporciona endpoints para:
+
+- Autenticación JWT (login, refresh tokens)
+- Gestión de usuarios, empleados, productos, categorías, cargos y bodegas (CRUD)
+- Auditorías (solo lectura)
+
+Base URL del backend: http://localhost:8000/
+
+================================================================================
+2. CONFIGURACIÓN DE AXIOS
+================================================================================
+
+Se utiliza una instancia centralizada de Axios (`api`) con:
+- Base URL: http://localhost:8000/
+- Interceptor de request: Agrega automáticamente el header Authorization con JWT
+- Headers comunes: Content-Type: application/json
+
+================================================================================
+3. AUTENTICACIÓN Y TOKENS
+================================================================================
+
+3.1 LOGIN
+---------
+Endpoint: POST /api/token/
+Body: { username: string, password: string }
+Respuesta exitosa: { access: string, refresh: string }
+Errores: 400 (credenciales inválidas), 401 (no autorizado)
+
+Función: login(credenciales)
+Uso: const response = await login({username, password});
+
+3.2 REFRESH TOKEN
+-----------------
+Endpoint: POST /api/token/refresh/
+Body: { refresh: string }
+Respuesta: { access: string }
+
+Función: refreshToken(refresh)
+Uso: const response = await refreshToken(refreshToken);
+
+3.3 LOGOUT
+----------
+Endpoint: POST /api/logout/
+Body: { refresh: string }
+
+Función: logout(refreshToken)
+Uso: await logout(refreshToken);
+
+3.4 OBTENER USUARIO ACTUAL
+--------------------------
+Endpoint: GET /me/
+Requiere: JWT válido
+Respuesta: Datos del usuario autenticado
+
+Función: getCurrentUser()
+Uso: const response = await getCurrentUser();
+
+================================================================================
+4. MANEJO DE ERRORES
+================================================================================
+
+4.1 ERRORES HTTP COMUNES
+-------------------------
+- 400: Datos inválidos o credenciales incorrectas
+- 401: No autorizado (token inválido/expirado)
+- 403: Permisos insuficientes (usuario sin rol adecuado)
+- 404: Recurso no encontrado
+- 500: Error interno del servidor
+
+4.2 MANEJO EN COMPONENTES
+-------------------------
+Los componentes capturan errores con try-catch:
+- 403: Muestra modal de "Permisos insuficientes" con opción de volver al home
+- Otros errores: Se loguean en consola
+
+Ejemplo en Categories.jsx:
+try {
+  const res = await getAllCategoria();
+  setCategorias(res.data);
+} catch (error) {
+  if (error.response?.status === 403) {
+    setShowPermissionError(true);
+  } else {
+    console.error("Error:", error);
+  }
+}
+
+4.3 INTERCEPTOR DE REQUEST
+-------------------------
+Automáticamente agrega Authorization: Bearer <token> si existe en localStorage.
+
+================================================================================
+5. ENDPOINTS CRUD - USUARIOS
+================================================================================
+
+Base URL: /usuarios/
+
+5.1 LISTAR TODOS
+-----------------
+Método: GET
+URL: /usuarios/
+Respuesta: Array de usuarios
+Función: getAllUsuario()
+Uso: const usuarios = await getAllUsuario();
+
+5.2 OBTENER POR ID
+------------------
+Método: GET
+URL: /usuarios/{id}/
+Parámetros: id (integer)
+Respuesta: Objeto usuario
+Función: getUsuarioById(id)
+Uso: const usuario = await getUsuarioById(5);
+
+5.3 CREAR
+---------
+Método: POST
+URL: /usuarios/
+Body: Datos del usuario (depende del serializer)
+Función: createUsuario(data)
+Uso: const nuevoUsuario = await createUsuario(datos);
+
+5.4 ACTUALIZAR
+---------------
+Método: PATCH
+URL: /usuarios/{id}/
+Parámetros: id (integer)
+Body: Campos a actualizar
+Función: updateUsuario(id, data)
+Uso: await updateUsuario(5, {nombre: "Nuevo nombre"});
+
+5.5 ELIMINAR
+-------------
+Método: DELETE
+URL: /usuarios/{id}/
+Parámetros: id (integer)
+Función: deleteUsuario(id)
+Uso: await deleteUsuario(5);
+
+================================================================================
+6. ENDPOINTS CRUD - EMPLEADOS
+================================================================================
+
+Base URL: /empleados/
+
+6.1 LISTAR TODOS
+-----------------
+Método: GET
+URL: /empleados/
+Función: getAllEmpleado()
+
+6.2 OBTENER POR ID
+------------------
+Método: GET
+URL: /empleados/{id}/
+Función: getEmpleadoById(id)
+
+6.3 CREAR
+---------
+Método: POST
+URL: /empleados/
+Función: createEmpleado(data)
+
+6.4 ACTUALIZAR
+---------------
+Método: PATCH
+URL: /empleados/{id}/
+Función: updateEmpleado(id, data)
+
+6.5 ELIMINAR
+-------------
+Método: DELETE
+URL: /empleados/{id}/
+Función: deleteEmpleado(id)
+
+================================================================================
+7. ENDPOINTS CRUD - PRODUCTOS
+================================================================================
+
+Base URL: /productos/
+
+7.1 LISTAR TODOS
+-----------------
+Método: GET
+URL: /productos/
+Función: getAllProducto()
+
+7.2 OBTENER POR ID
+------------------
+Método: GET
+URL: /productos/{id}/
+Función: getProductoById(id)
+
+7.3 CREAR
+---------
+Método: POST
+URL: /productos/
+Función: createProducto(data)
+
+7.4 ACTUALIZAR
+---------------
+Método: PATCH
+URL: /productos/{id}/
+Función: updateProducto(id, data)
+
+7.5 ELIMINAR
+-------------
+Método: DELETE
+URL: /productos/{id}/
+Función: deleteProducto(id)
+
+================================================================================
+8. ENDPOINTS CRUD - CARGOS
+================================================================================
+
+Base URL: /cargos/
+
+8.1 LISTAR TODOS
+-----------------
+Método: GET
+URL: /cargos/
+Función: getAllCargo()
+
+8.2 OBTENER POR ID
+------------------
+Método: GET
+URL: /cargos/{id}/
+Función: getCargoById(id)
+
+8.3 CREAR
+---------
+Método: POST
+URL: /cargos/
+Función: createCargo(data)
+
+8.4 ACTUALIZAR
+---------------
+Método: PATCH
+URL: /cargos/{id}/
+Función: updateCargo(id, data)
+
+8.5 ELIMINAR
+-------------
+Método: DELETE
+URL: /cargos/{id}/
+Función: deleteCargo(id)
+
+================================================================================
+9. ENDPOINTS CRUD - BODEGAS
+================================================================================
+
+Base URL: /bodegas/
+
+9.1 LISTAR TODOS
+-----------------
+Método: GET
+URL: /bodegas/
+Función: getAllBodega()
+
+9.2 OBTENER POR ID
+------------------
+Método: GET
+URL: /bodegas/{id}/
+Función: getBodegaById(id)
+
+9.3 CREAR
+---------
+Método: POST
+URL: /bodegas/
+Función: createBodega(data)
+
+9.4 ACTUALIZAR
+---------------
+Método: PATCH
+URL: /bodegas/{id}/
+Función: updateBodega(id, data)
+
+9.5 ELIMINAR
+-------------
+Método: DELETE
+URL: /bodegas/{id}/
+Función: deleteBodega(id)
+
+================================================================================
+10. ENDPOINTS CRUD - CATEGORÍAS
+================================================================================
+
+Base URL: /categoriaProducto/
+
+10.1 LISTAR TODOS
+------------------
+Método: GET
+URL: /categoriaProducto/
+Respuesta: Array de categorías o {results: [...], count: number} (paginado)
+Función: getAllCategoria()
+Uso típico:
+const res = await getAllCategoria();
+const data = Array.isArray(res.data) ? res.data : res.data.results;
+
+10.2 OBTENER POR ID
+-------------------
+Método: GET
+URL: /categoriaProducto/{id}/
+Función: getCategoriaById(id)
+
+10.3 CREAR
+----------
+Método: POST
+URL: /categoriaProducto/
+Función: createCategoria(data)
+
+10.4 ACTUALIZAR
+----------------
+Método: PATCH
+URL: /categoriaProducto/{id}/
+Función: updateCategoria(id, data)
+
+10.5 ELIMINAR
+--------------
+Método: DELETE
+URL: /categoriaProducto/{id}/
+Función: deleteCategoria(id)
+
+================================================================================
+11. ENDPOINTS DE AUDITORÍA (SOLO LECTURA)
+================================================================================
+
+IMPORTANTE: Estos endpoints solo permiten GET. No hay operaciones de escritura
+desde el frontend por razones de seguridad.
+
+11.1 AUDITORÍA DE BODEGAS
+-------------------------
+Base URL: /auditoriaBodega/
+- getAllAuditoriaBodega(): GET /auditoriaBodega/
+- getAuditoriaBodegaById(id): GET /auditoriaBodega/{id}/
+
+11.2 AUDITORÍA DE CARGOS
+------------------------
+Base URL: /auditoriaCargo/
+- getAllAuditoriaCargo(): GET /auditoriaCargo/
+- getAuditoriaCargoById(id): GET /auditoriaCargo/{id}/
+
+11.3 AUDITORÍA DE CATEGORÍAS
+-----------------------------
+Base URL: /auditoriaCategoria/
+- getAllAuditoriaCategoria(): GET /auditoriaCategoria/
+- getAuditoriaCategoriaById(id): GET /auditoriaCategoria/{id}/
+
+11.4 AUDITORÍA DE EMPLEADOS
+----------------------------
+Base URL: /auditoriaEmpleados/
+- getAllAuditoriaEmpleado(): GET /auditoriaEmpleados/
+- getAuditoriaEmpleadoById(id): GET /auditoriaEmpleados/{id}/
+
+11.5 AUDITORÍA DE PRODUCTOS
+----------------------------
+Base URL: /auditoriaProducto/
+- getAllAuditoriaProducto(): GET /auditoriaProducto/
+- getAuditoriaProductoById(id): GET /auditoriaProducto/{id}/
+
+11.6 AUDITORÍA DE USUARIOS
+---------------------------
+Base URL: /auditoriaUsuario/
+- getAllAuditoriaUsuario(): GET /auditoriaUsuario/
+- getAuditoriaUsuarioById(id): GET /auditoriaUsuario/{id}/
+
+================================================================================
+12. EJEMPLOS DE USO EN COMPONENTES
+================================================================================
+
+12.1 CARGA DE DATOS CON MANEJO DE ERRORES
+------------------------------------------
+async function loadCategorias() {
+  try {
+    const res = await getAllCategoria();
+    const data = Array.isArray(res.data) ? res.data : res.data.results;
+    setCategorias(data);
+  } catch (error) {
+    if (error.response?.status === 403) {
+      setShowPermissionError(true);
+    } else {
+      console.error("Error al cargar categorías:", error);
+    }
+  }
+}
+
+12.2 CREACIÓN DE REGISTROS
+---------------------------
+const handleCreate = async (formData) => {
+  try {
+    await createCategoria(formData);
+    loadCategorias(); // Recargar lista
+    setIsModalOpen(false);
+  } catch (error) {
+    console.error("Error al crear:", error);
+  }
+};
+
+12.3 ACTUALIZACIÓN
+------------------
+const handleUpdate = async (id, formData) => {
+  try {
+    await updateCategoria(id, formData);
+    loadCategorias();
+  } catch (error) {
+    console.error("Error al actualizar:", error);
+  }
+};
+
+12.4 ELIMINACIÓN
+----------------
+const handleDelete = async (id) => {
+  if (!confirm("¿Eliminar?")) return;
+  try {
+    await deleteCategoria(id);
+    loadCategorias();
+  } catch (error) {
+    console.error("Error al eliminar:", error);
+  }
+};
+
+================================================================================
+13. CONSIDERACIONES DE SEGURIDAD
+================================================================================
+
+- Todos los endpoints requieren autenticación JWT (excepto login)
+- Los tokens se almacenan en localStorage
+- El interceptor agrega automáticamente el header Authorization
+- Errores 403 muestran modales informativos en lugar de redirigir
+- Auditorías son solo lectura para mantener integridad de logs
+
+================================================================================
+14. DEPENDENCIAS Y VERSIONES
+================================================================================
+
+Frontend:
+- React 18+
+- Axios: Para HTTP requests
+- React Router DOM: Para navegación
+- Lucide React: Para iconos
+- Tailwind CSS: Para estilos
+
+Backend (requerido):
+- Django REST Framework
+- Simple JWT para autenticación
+- Modelos: Usuario, Empleado, Producto, CategoriaProducto, Cargo, Bodega
+- Modelos de auditoría para tracking de cambios
+
+================================================================================
+15. COMANDOS PARA EJECUTAR EL PROYECTO
+================================================================================
+
+15.1 PRERREQUISITOS
+-------------------
+- Node.js versión 18+ instalado
+- Backend Django corriendo en http://localhost:8000
+- Conexión a base de datos configurada en el backend
+
+15.2 INSTALACIÓN DE DEPENDENCIAS
+--------------------------------
+# Instalar todas las dependencias del proyecto
+npm install
+
+# O si usas yarn:
+yarn install
+
+15.3 EJECUCIÓN EN MODO DESARROLLO
+----------------------------------
+# Iniciar el servidor de desarrollo (Vite)
+npm run dev
+
+# El servidor se ejecutará en: http://localhost:3000
+# Incluye hot reload automático
+
+15.4 CONSTRUCCIÓN PARA PRODUCCIÓN
+-----------------------------------
+# Crear build optimizado para producción
+npm run build
+
+# Los archivos se generan en la carpeta 'dist/'
+
+15.5 PREVIEW DEL BUILD DE PRODUCCIÓN
+-------------------------------------
+# Después de hacer build, puedes previsualizar localmente
+npm run preview
+
+# Sirve los archivos de 'dist/' en un servidor local
+
+15.6 VERIFICACIÓN DE CÓDIGO
+---------------------------
+# Ejecutar linter (si está configurado)
+npm run lint
+
+15.7 FLUJO COMPLETO DE DESARROLLO
+----------------------------------
+# 1. Clonar el repositorio
+git clone <url-del-repositorio>
+cd front-end-react-api
+
+# 2. Instalar dependencias
+npm install
+
+# 3. Asegurarse de que el backend esté corriendo
+# (Ejecutar el servidor Django en otro terminal)
+
+# 4. Iniciar el frontend
+npm run dev
+
+# 5. Abrir navegador en http://localhost:3000
+
+15.8 DEPURACIÓN Y TROUBLESHOOTING
+----------------------------------
+# Si hay errores de dependencias:
+rm -rf node_modules package-lock.json
+npm install
+
+# Si el backend no responde:
+# - Verificar que esté corriendo en http://localhost:8000
+# - Revisar configuración de CORS en Django
+# - Verificar que las APIs estén implementadas
+
+# Para ver logs detallados:
+npm run dev -- --verbose
+
+================================================================================
+FIN DEL DOCUMENTO
+================================================================================
